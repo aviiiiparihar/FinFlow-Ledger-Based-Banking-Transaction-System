@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+enum LedgerType {
+  CREDIT
+  DEBIT
+}
+
+model User {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  name       String
+  password   String
+  systemUser Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  accounts   Account[]
+}
+
+model Account {
+  id        String        @id @default(cuid())
+  userId    String
+  status    AccountStatus @default(ACTIVE)
+  currency  String        @default("INR")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ledgers          Ledger[]
+  fromTransactions Transaction[] @relation("FromAccountRelation")
+  toTransactions   Transaction[] @relation("ToAccountRelation")
+
+  @@index([userId, status])
+}
+
+model Transaction {
+  id             String            @id @default(cuid())
+  fromAccountId  String
+  toAccountId    String
+  status         TransactionStatus @default(PENDING)
+  amount         Float
+  idempotencyKey String            @unique
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  fromAccount Account  @relation("FromAccountRelation", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  toAccount   Account  @relation("ToAccountRelation", fields: [toAccountId], references: [id], onDelete: Restrict)
+  ledgers     Ledger[]
+
+  @@index([fromAccountId])
+  @@index([toAccountId])
+}
+
+model Ledger {
+  id            String     @id @default(cuid())
+  accountId     String
+  amount        Float
+  transactionId String
+  type          LedgerType
+  createdAt     DateTime   @default(now())
+
+  account     Account     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@index([accountId])
+  @@index([transactionId])
+}
+
+model TokenBlacklist {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
