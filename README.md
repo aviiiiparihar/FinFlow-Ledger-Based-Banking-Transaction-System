@@ -251,11 +251,6 @@ REFRESH_TOKEN=your_google_oauth_refresh_token
 
 Server starts on: `http://localhost:3000`
 
----
-
-## Interview Guide
-
-For interview speaking notes and Q&A prep, see `INTERVIEW_GUIDE.md`.
 
 ---
 
